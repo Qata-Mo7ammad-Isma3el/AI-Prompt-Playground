@@ -22,9 +22,9 @@
             --accent-hover: #02c5da;
             --accent-soft: #041c20;
             --accent-alt: #04E4FD;
-            --danger: #dc2626;
-            --danger-bg: #fef2f2;
-            --danger-border: #fecaca;
+            --danger: #fef2f2;
+            --danger-bg: #912121;
+            --danger-border: #d34a4a;
             --success: #16a34a;
             --font: 'DM Sans', system-ui, sans-serif;
             --mono: 'IBM Plex Mono', monospace;
@@ -72,12 +72,10 @@
             gap: 12px;
         }
 
-        .logo-mark1 {
+        .logo-mark {
             width: 30px;
             height: 30px;
             border-radius: 9px;
-            background: linear-gradient(135deg, #04E4FD 0%, #02a8bc 100%);
-            box-shadow: 0 0 0 2px rgba(4, 228, 253, 0.25), 0 8px 20px rgba(0, 0, 0, 0.3);
         }
 
         .logo-title {
@@ -97,19 +95,24 @@
             font-weight: 500;
             letter-spacing: 0.02em;
             border: 1px solid rgba(4, 228, 253, 0.18);
+            padding-bottom: 7px;
         }
 
         /*  LAYOUT  */
         .app {
-            display: grid;
-            grid-template-columns: 320px 1fr;
+            display: flex;
             height: calc(100vh - 60px);
         }
 
         /*  SIDEBAR  */
         .sidebar {
+            width: 320px;
+            min-width: 0;
+            max-width: 60vw;
+            flex-shrink: 0;
             border-right: 1px solid var(--border);
             overflow-y: auto;
+            overflow-x: hidden;
             padding: 20px 16px;
             background: linear-gradient(180deg, #100f12 0%, #131115 100%);
             display: flex;
@@ -117,6 +120,78 @@
             gap: 12px;
             scrollbar-width: thin;
             scrollbar-color: var(--border) transparent;
+            transition:'none';
+        }
+
+        .sidebar.collapsed {
+            width: 0 !important;
+            padding-left: 0 !important;
+            padding-right: 0 !important;
+            border-right-color: transparent;
+        }
+
+        /* RESIZE HANDLE */
+        .resize-handle {
+            width: 5px;
+            flex-shrink: 0;
+            background: transparent;
+            cursor: col-resize;
+            position: relative;
+            transition: background 0.15s;
+            z-index: 5;
+        }
+
+        .resize-handle::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            margin: auto;
+            width: 2px;
+            height: 40px;
+            border-radius: 99px;
+            background: var(--border-light);
+            transition: height 0.15s, background 0.15s;
+        }
+
+        .resize-handle:hover::after,
+        .resize-handle.active::after {
+            height: 64px;
+            background: var(--accent);
+        }
+
+        .resize-handle:hover,
+        .resize-handle.active {
+            background: rgba(4,228,253,0.07);
+        }
+
+        .sidebar.collapsed + .resize-handle {
+            cursor: e-resize;
+        }
+
+        /* COLLAPSE BUTTON */
+        .btn-toggle-sidebar {
+            width: 30px;
+            height: 30px;
+            background: var(--surface);
+            border: 1px solid var(--border-light);
+            border-radius: 8px;
+            color: var(--text-tertiary);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: background 0.15s, color 0.15s, border-color 0.15s;
+        }
+
+        .btn-toggle-sidebar:hover {
+            background: var(--surface-hover);
+            color: var(--accent);
+            border-color: rgba(4,228,253,0.35);
+        }
+
+        .btn-toggle-sidebar svg {
+            transition: transform 0.25s cubic-bezier(.4,0,.2,1);
         }
 
         .sidebar-section {
@@ -387,6 +462,8 @@
 
         /*  RIGHT PANEL  */
         .main-panel {
+            flex: 1;
+            min-width: 0;
             display: flex;
             flex-direction: column;
             overflow: hidden;
@@ -445,7 +522,7 @@
         }
 
         .btn-clear:hover {
-            background: #fee2e2;
+            background: #ff0000;
         }
 
         /*  MESSAGES  */
@@ -908,14 +985,26 @@
         /*  RESPONSIVE  */
         @media (max-width: 900px) {
             .app {
-                grid-template-columns: 1fr;
-                grid-template-rows: auto 1fr;
+                flex-direction: column;
             }
 
             .sidebar {
+                width: 100% !important;
+                max-width: 100% !important;
                 max-height: 45vh;
                 border-right: none;
                 border-bottom: 1px solid var(--border);
+            }
+
+            .sidebar.collapsed {
+                max-height: 0 !important;
+                padding-top: 0 !important;
+                padding-bottom: 0 !important;
+                border-bottom-color: transparent;
+            }
+
+            .resize-handle {
+                display: none;
             }
 
             .msg-content {
@@ -930,7 +1019,7 @@
     <!--  HEADER  -->
     <header>
         <div class="logo-wrap">
-            <link class="logo-mark"></link>
+            <img src="./static/icon.png" alt="AI prompt playground logo" class="logo-mark">
             <div>
                 <div class="logo-title">AI Prompt Playground</div>
             </div>
@@ -1051,6 +1140,7 @@
             </div>
 
         </aside>
+        <div class="resize-handle" id="resizeHandle"></div>
 
         <!--  MAIN PANEL  -->
         <div class="main-panel">
@@ -1060,6 +1150,11 @@
                     <p>Adjust parameters on the left, then send a message</p>
                 </div>
                 <div class="header-actions">
+                    <button class="btn-toggle-sidebar" id="toggleSidebarBtn" onclick="toggleSidebar()" title="Collapse sidebar">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="none" viewBox="0 0 24 24" stroke-width="2.2" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
+                        </svg>
+                    </button>
                     <span class="model-pill" id="modelPill">llama-3.3-70b-versatile</span>
                     <button class="btn-clear" onclick="clearChat()">Clear</button>
                 </div>
@@ -1099,7 +1194,7 @@
 
     <!--  FOOTER  -->
     <footer>
-        Built for experiments &middot; <span>AI Playground</span>
+        Built for experiments by <span>Qata-Moh7ammad-Ismail</span> &middot; <span>AI Playground</span><br>
     </footer>
 
     <div class="toast" id="toast"></div>
@@ -1108,6 +1203,57 @@
     <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
 
     <script>
+        // ── Sidebar resize & collapse ─────────────────────────────
+        const sidebar   = document.querySelector('.sidebar');
+        const resizeEl  = document.getElementById('resizeHandle');
+        const toggleBtn = document.getElementById('toggleSidebarBtn');
+        let sidebarCollapsed = false;
+        let prevWidth = 320; // remember width before collapse
+
+        // Drag to resize
+        let dragging = false;
+        resizeEl.addEventListener('mousedown', e => {
+            if (sidebarCollapsed) return;
+            dragging = true;
+            resizeEl.classList.add('active');
+            document.body.style.cursor = 'col-resize';
+            document.body.style.userSelect = 'none';
+            e.preventDefault();
+        });
+        document.addEventListener('mousemove', e => {
+            if (!dragging) return;
+            const appRect = document.querySelector('.app').getBoundingClientRect();
+            const newW = Math.min(Math.max(e.clientX - appRect.left, 180), window.innerWidth * 0.6);
+            sidebar.style.width = newW + 'px';
+            prevWidth = newW;
+        });
+        document.addEventListener('mouseup', () => {
+            if (!dragging) return;
+            dragging = false;
+            resizeEl.classList.remove('active');
+            document.body.style.cursor = '';
+            document.body.style.userSelect = '';
+        });
+
+        // Collapse / expand
+        function toggleSidebar() {
+            sidebarCollapsed = !sidebarCollapsed;
+            if (sidebarCollapsed) {
+                prevWidth = parseInt(sidebar.style.width) || 320;
+                sidebar.classList.add('collapsed');
+                resizeEl.style.pointerEvents = 'none';
+                toggleBtn.querySelector('svg').style.transform = 'rotate(180deg)';
+                toggleBtn.title = 'Expand sidebar';
+            } else {
+                sidebar.classList.remove('collapsed');
+                sidebar.style.width = prevWidth + 'px';
+                resizeEl.style.pointerEvents = '';
+                toggleBtn.querySelector('svg').style.transform = '';
+                toggleBtn.title = 'Collapse sidebar';
+            }
+        }
+
+        // ── App state ─────────────────────────────────────────────
         // State
         let messages = [];
         let stopSequences = [];
