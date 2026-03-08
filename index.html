@@ -632,6 +632,40 @@
             margin-bottom: 0;
         }
 
+        /* ── RTL / Arabic support ── */
+        .bubble[dir="rtl"] {
+            text-align: right;
+            unicode-bidi: plaintext;
+        }
+
+        .msg.assistant .bubble[dir="rtl"]::before {
+            left: auto;
+            right: 0;
+        }
+
+        .msg.assistant .bubble[dir="rtl"] {
+            border-bottom-left-radius: 16px;
+            border-bottom-right-radius: 6px;
+        }
+
+        .msg.assistant .bubble[dir="rtl"] ul,
+        .msg.assistant .bubble[dir="rtl"] ol {
+            padding-left: 0;
+            padding-right: 1.2em;
+        }
+
+        .msg.assistant .bubble[dir="rtl"] blockquote {
+            border-left: none;
+            border-right: 3px solid var(--accent-light);
+            padding-left: 0;
+            padding-right: 10px;
+        }
+
+        .msg.user .bubble[dir="rtl"] {
+            border-bottom-right-radius: 16px;
+            border-bottom-left-radius: 6px;
+        }
+
         .msg.assistant .bubble p,
         .msg.assistant .bubble ul,
         .msg.assistant .bubble ol,
@@ -1175,7 +1209,7 @@
             <div class="input-area">
                 <div class="input-row">
                     <textarea id="userInput" placeholder="Type a message... (Ctrl+Enter to send)" rows="1"
-                        onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+                        onkeydown="handleKey(event)" oninput="autoResize(this); applyInputDir(this)"></textarea>
                     <button class="send-btn" id="sendBtn" onclick="sendMessage()" title="Send">
                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M6 12 3.269 3.125A59.769 59.769 0 0 1 21.485 12 59.768 59.768 0 0 1 3.27 20.875L5.999 12Zm0 0h7.5" />
@@ -1339,6 +1373,16 @@
             el.style.height = Math.min(el.scrollHeight, 180) + 'px';
         }
 
+        // RTL detection (Arabic, Hebrew, Persian, etc.)
+        function isRTL(text) {
+            return /[\u0591-\u07FF\uFB1D-\uFDFD\uFE70-\uFEFC]/.test(text || '');
+        }
+
+        // Apply dir attribute to input based on content
+        function applyInputDir(el) {
+            el.dir = isRTL(el.value) ? 'rtl' : 'ltr';
+        }
+
         // Keyboard shortcut
         function handleKey(e) {
             if (e.ctrlKey && e.key === 'Enter') sendMessage();
@@ -1397,10 +1441,11 @@
                 <span class="json-toggle" onclick="this.nextElementSibling.classList.toggle('open')">{ } View raw response</span>
                 <div class="json-box">${JSON.stringify(meta.raw, null, 2).replace(/</g, '&lt;')}</div>` : '';
 
+            const dir = isRTL(content) ? 'rtl' : 'ltr';
             div.innerHTML = `
                 ${avatarHtml}
                 <div class="msg-content">
-                    <div class="bubble">${renderedContent}${metaHtml}${jsonHtml}</div>
+                    <div class="bubble" dir="${dir}">${renderedContent}${metaHtml}${jsonHtml}</div>
                 </div>`;
 
             wrap.appendChild(div);
